@@ -20,7 +20,8 @@ public final class AutoRoller {
     public static final int TAKE_SLOT = 15;   // zarezerwowane (wyjmowanie miecza)
     public static final int EXIT_SLOT = 31;   // zarezerwowane (wyjście z GUI)
 
-    private static final int SETTLE_TICKS = 3;     // czekanie po zmianie, aż serwer dośle resztę pakietów
+    private static final int SETTLE_TICKS = 6;     // tyle ticków lore musi być niezmienione po zmianie
+    private static final int SAME_VALUE_TICKS = 12; // gdy wylosowano identyczną wartość (lore się nie zmienia)
     private static final int TIMEOUT_TICKS = 60;   // 3 s bez odpowiedzi serwera
     private static final int COOLDOWN_TICKS = 4;   // przerwa między losowaniami
 
@@ -29,7 +30,8 @@ public final class AutoRoller {
     private static State state = State.IDLE;
     private static int syncId, ticks, settle, cooldown, revisionBefore;
     private static int used, runThreshold, runLimit, totalUsed;
-    private static String loreBefore = "", swordName = "";
+    private static String loreBefore = "", swordLoreBefore = "", prevLore = "", prevSword = "", swordName = "";
+    private static int quiet;
     private static Double lastValue;
     private static boolean stopRequested;
     private static String stopReason = "";
@@ -110,9 +112,21 @@ public final class AutoRoller {
 
         if (state == State.WAIT) {
             ticks++;
-            boolean changed = h.getRevision() != revisionBefore
-                    || !LoreParser.raw(h.getSlot(ROLL_SLOT).getStack()).equals(loreBefore);
-            if (changed && settle < 0) settle = 0;
+            String loreNow = LoreParser.raw(h.getSlot(ROLL_SLOT).getStack());
+            String swordNow = LoreParser.raw(h.getSlot(SWORD_SLOT).getStack());
+            boolean differsFromStart = !loreNow.equals(loreBefore) || !swordNow.equals(swordLoreBefore);
+            boolean movedThisTick = !loreNow.equals(prevLore) || !swordNow.equals(prevSword);
+            prevLore = loreNow;
+            prevSword = swordNow;
+
+            if (differsFromStart) {
+                // lore faktycznie się zmieniło – czekaj, aż przestanie się zmieniać (animacja/aktualizacje serwera)
+                if (movedThisTick || settle < 0) settle = 0;
+            } else if (h.getRevision() != revisionBefore) {
+                // serwer odpowiedział, ale lore bez zmian – możliwe, że wylosowano tę samą wartość
+                quiet++;
+                if (quiet >= SAME_VALUE_TICKS && settle < 0) settle = 0;
+            }
             if (settle >= 0) {
                 settle++;
                 if (settle >= SETTLE_TICKS) onResult(mc, h);
@@ -146,6 +160,10 @@ public final class AutoRoller {
             return;
         }
         loreBefore = LoreParser.raw(h.getSlot(ROLL_SLOT).getStack());
+        swordLoreBefore = LoreParser.raw(h.getSlot(SWORD_SLOT).getStack());
+        prevLore = loreBefore;
+        prevSword = swordLoreBefore;
+        quiet = 0;
         revisionBefore = h.getRevision();
         ticks = 0;
         settle = -1;
