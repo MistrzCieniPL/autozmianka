@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "autozmianka",
+  "version": "1.1.0",
+  "name": "ShadowTale AutoZmianka",
+  "authors": ["ShadowTale"],
+  "environment": "client",
+  "entrypoints": { "client": ["pl.shadowtale.autozmianka.AutoZmiankaClient"] },
+  "depends": { "fabricloader": ">=0.16", "minecraft": "1.21.4", "fabric-api": "*", "java": ">=21" }
+}
