@@ -32,7 +32,7 @@ public class AutoRoller {
         if (!(c.currentScreen instanceof HandledScreen<?> hs)) return null;
         ScreenHandler h = hs.getScreenHandler();
         if (h.slots.size() != 72) return null;
-        return h.getSlot(ROLL).getStack().getName().getString().contains("Zaczaruj przedmiot") ? h : null;
+        return h.getSlot(ROLL).getStack().getName().getString().contains("Zaczarowanie przedmiotu") ? h : null;
     }
 
     public static void start(MinecraftClient c) {
