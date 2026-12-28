@@ -45,6 +45,53 @@ public class Data {
         }
     }
 
+    public enum Speed {
+        SAFE("Bezpieczny", 4, 15, 30, 8),
+        MEDIUM("Średni", 2, 8, 20, 3),
+        FAST("Szybki", 1, 4, 10, 0),
+        BEAST("Bestia", 0, 2, 6, 0);
+
+        public final String label;
+        public final int stable, changedWait, paidWait, pause;
+        Speed(String label, int stable, int changedWait, int paidWait, int pause) {
+            this.label = label; this.stable = stable; this.changedWait = changedWait;
+            this.paidWait = paidWait; this.pause = pause;
+        }
+    }
+
+    public static class Day {
+        public int rolls, swordCount, armorCount;
+        public double swordSum, armorSum;
+    }
+
+    // statystyki dzienne (klucz: rrrr-mm-dd)
+    public static void record(Item item, Map<Bonus, Double> result) {
+        Day d = save.days.computeIfAbsent(java.time.LocalDate.now().toString(), k -> new Day());
+        d.rolls++;
+        for (double v : result.values()) {
+            if (item == Item.SWORD) { d.swordSum += v; d.swordCount++; }
+            else { d.armorSum += v; d.armorCount++; }
+        }
+    }
+
+    // gotowe zestawy
+    public static void warrior() {
+        Map<Bonus, Integer> sword = targets(Item.SWORD);
+        sword.clear();
+        sword.put(Bonus.DAMAGE, 40);
+        save.selected = Item.SWORD;
+    }
+
+    public static void coward() {
+        for (Item item : new Item[]{Item.HELMET, Item.CHEST, Item.LEGS, Item.BOOTS}) {
+            Map<Bonus, Integer> armor = targets(item);
+            armor.clear();
+            armor.put(Bonus.SWORDS, 3);
+            armor.put(Bonus.MOBS, 5);
+        }
+        save.selected = Item.HELMET;
+    }
+
     public static class Report {
         public String itemId, date, item, targets, result = "w trakcie";
         public List<String> rolls = new ArrayList<>();
@@ -52,6 +99,8 @@ public class Data {
 
     public static class Save {
         public Item selected = Item.SWORD;
+        public Speed speed = Speed.FAST;
+        public TreeMap<String, Day> days = new TreeMap<>();
         public Map<Item, Map<Bonus, Integer>> targets = new HashMap<>();
         public List<Report> reports = new ArrayList<>();
     }
