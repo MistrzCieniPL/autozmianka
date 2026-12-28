@@ -1,4 +1,3 @@
-
 package pl.shadowtale.autozmianka;
 
 import net.minecraft.client.MinecraftClient;
@@ -115,7 +114,6 @@ public class AutoRoller {
                 Map<Data.Bonus, Double> result = read(h);
                 if (!result.isEmpty()) {
                     report.rolls.add(report.rolls.size() + ". " + describe(result));
-                    Data.record(type, result);
                     Data.store();
                     msg(c, "§7#" + (report.rolls.size() - 1) + " §f" + describe(result));
                     if (reached(result)) { stop(c, "Cel osiągnięty"); return; }
