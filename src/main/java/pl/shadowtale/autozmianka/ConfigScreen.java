@@ -8,7 +8,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
-import java.time.LocalDate;
 import java.util.*;
 
 public class ConfigScreen extends Screen {
@@ -17,8 +16,7 @@ public class ConfigScreen extends Screen {
 
     private record Click(int x, int y, int w, int h, Runnable action) {}
     private final List<Click> clicks = new ArrayList<>();
-    private boolean reports, stats, confirmClear, confirmReset;
-    private int days = 7;
+    private boolean reports, templates, confirmClear, confirmReset;
     private Data.Report opened;
     private int scroll, W, H, ox, oy, barY, barH, barMax;
 
@@ -41,7 +39,7 @@ public class ConfigScreen extends Screen {
 
     private void tab(boolean toReports) {
         reports = toReports;
-        stats = false;
+        templates = false;
         opened = null;
         scroll = 0;
         confirmClear = false;
@@ -101,12 +99,12 @@ public class ConfigScreen extends Screen {
         text(c, AutoRoller.running() ? "czaruje..." : "ShadowTale", 34, 19, GRAY);
 
         int tx = Math.max(108, W / 2 - 111);
-        button(c, "Ustawienia", tx, 9, 72, 17, !reports && !stats, GOLD, () -> tab(false));
+        button(c, "Ustawienia", tx, 9, 72, 17, !reports && !templates, GOLD, () -> tab(false));
         button(c, "Raporty " + Data.save.reports.size(), tx + 75, 9, 72, 17, reports, GOLD, () -> tab(true));
-        button(c, "Statystyki", tx + 150, 9, 72, 17, stats, GOLD, () -> { tab(false); stats = true; });
+        button(c, "Szablony", tx + 150, 9, 72, 17, templates, GOLD, () -> { tab(false); templates = true; });
         button(c, "×", W - 24, 9, 17, 17, false, GRAY, this::close);
 
-        if (stats) statistics(c);
+        if (templates) templates(c);
         else if (!reports) settings(c);
         else if (opened != null) details(c);
         else list(c);
@@ -150,8 +148,6 @@ public class ConfigScreen extends Screen {
             c.drawCenteredTextWithShadow(textRenderer, v + "%", x + w2 - 36, ty, GREEN);
             button(c, "+", x + w2 - 19, y + 2, 16, h - 4, false, GRAY, () -> change(targets, b, 1));
         }
-        button(c, "Wojownik", 8, H - 19, 62, 16, false, GOLD, Data::warrior);
-        button(c, "Tchórz", 73, H - 19, 56, 16, false, GOLD, Data::coward);
         button(c, "Tempo: " + Data.save.speed.label, W - 190, H - 19, 108, 16, true,
                 Data.save.speed == Data.Speed.BEAST ? RED : GREEN, () -> {
                     Data.Speed[] all = Data.Speed.values();
@@ -160,59 +156,46 @@ public class ConfigScreen extends Screen {
         resetButton(c);
     }
 
-    private void statistics(DrawContext c) {
-        int[] ranges = {1, 7, 30, 0};
-        for (int i = 0; i < ranges.length; i++) {
-            int range = ranges[i];
-            button(c, range == 0 ? "Wszystko" : range + "d", 8 + i * 58, 40, 55, 16, days == range, GREEN, () -> days = range);
-        }
-        LocalDate today = LocalDate.now();
-        String from = days == 0 ? "" : today.minusDays(days - 1).toString();
-        int used = 0, swordN = 0, armorN = 0;
-        double sword = 0, armor = 0;
-        for (Data.Day d : Data.save.days.tailMap(from).values()) {
-            used += d.rolls;
-            sword += d.swordSum;
-            swordN += d.swordCount;
-            armor += d.armorSum;
-            armorN += d.armorCount;
-        }
-        int w = (W - 16) / 3;
-        card(c, 8, w, "Użyte zmianki", String.valueOf(used), GOLD);
-        card(c, 8 + w, w, "Średni % miecza", swordN == 0 ? "-" : String.format("%.1f%%", sword / swordN), GREEN);
-        card(c, 8 + w * 2, w, "Średni % zbroi", armorN == 0 ? "-" : String.format("%.1f%%", armor / armorN), GREEN);
+    private record Template(String name, net.minecraft.item.Item icon, boolean sword, Map<Data.Bonus, Double> bonuses) {}
 
-        // wykres: słupek na dzień; "Wszystko" pokazuje ostatnie 60 dni
-        int n = days == 0 ? 60 : days;
-        int[] values = new int[n];
-        int max = 1;
-        for (int i = 0; i < n; i++) {
-            Data.Day d = Data.save.days.get(today.minusDays(n - 1 - i).toString());
-            values[i] = d == null ? 0 : d.rolls;
-            max = Math.max(max, values[i]);
+    private static final List<Template> TEMPLATES = List.of(
+            new Template("Nowicjusz", Items.IRON_SWORD, true, Map.of(Data.Bonus.DAMAGE, 20.0)),
+            new Template("Wojownik", Items.DIAMOND_SWORD, true, Map.of(Data.Bonus.DAMAGE, 40.0)),
+            new Template("Legenda", Items.NETHERITE_SWORD, true, Map.of(Data.Bonus.DAMAGE, 55.0)),
+            new Template("Tchórz", Items.DIAMOND_CHESTPLATE, false,
+                    Map.of(Data.Bonus.SWORDS, 3.0, Data.Bonus.MOBS, 5.0)),
+            new Template("Łowca", Items.CHAINMAIL_CHESTPLATE, false,
+                    Map.of(Data.Bonus.MOBS, 7.0, Data.Bonus.ARROWS, 6.0)),
+            new Template("Saper", Items.NETHERITE_CHESTPLATE, false,
+                    Map.of(Data.Bonus.BLAST, 5.0, Data.Bonus.FALL, 12.0)));
+
+    private void templates(DrawContext c) {
+        int w = (W - 16) / 3, h = (H - 46) / 2;
+        for (int i = 0; i < TEMPLATES.size(); i++) {
+            Template t = TEMPLATES.get(i);
+            int x = 8 + (i % 3) * w, y = 40 + (i / 3) * h;
+            box(c, x, y, w - 4, h - 4, PANEL, t.sword ? GOLD : GREEN);
+            bigItem(c, new ItemStack(t.icon), x + 6, y + 6, 1.8f);
+            text(c, t.name, x + 40, y + 10, WHITE);
+            text(c, t.sword ? "Miecz" : "Cała zbroja", x + 40, y + 22, GRAY);
+            chips(c, t.bonuses, Map.of(), x + 6, y + 42, x + w - 8, true);
+            clicks.add(new Click(x, y, w - 4, h - 4, () -> apply(t)));
         }
-        int top = 100, bottom = H - 20;
-        box(c, 8, top, W - 16, H - 6 - top, PANEL, LINE);
-        double step = (W - 32) / (double) n;
-        for (int i = 0; i < n; i++) {
-            int x = 16 + (int) (i * step);
-            int bw = Math.max(2, (int) step - 2);
-            int bh = values[i] * (bottom - top - 16) / max;
-            c.fill(x, bottom - bh, x + bw, bottom, GREEN);
-            if (n <= 7) {
-                c.drawCenteredTextWithShadow(textRenderer, String.valueOf(values[i]), x + bw / 2, bottom - bh - 10, WHITE);
-            }
-        }
-        text(c, today.minusDays(n - 1).toString().substring(5), 14, H - 16, GRAY);
-        text(c, "dziś", W - 34, H - 16, GRAY);
-        if (n > 7) text(c, "max " + max, 14, top + 4, GRAY);
     }
 
-    private void card(DrawContext c, int x, int w, String label, String value, int color) {
-        box(c, x, 60, w - 4, 36, PANEL, LINE);
-        c.fill(x, 60, x + 2, 96, color);
-        text(c, label, x + 8, 66, GRAY);
-        text(c, value, x + 8, 80, color);
+    // ustawia bonusy z szablonu i wraca do ustawień
+    private void apply(Template t) {
+        Data.Item[] items = t.sword
+                ? new Data.Item[]{Data.Item.SWORD}
+                : new Data.Item[]{Data.Item.HELMET, Data.Item.CHEST, Data.Item.LEGS, Data.Item.BOOTS};
+        for (Data.Item item : items) {
+            Map<Data.Bonus, Integer> targets = Data.targets(item);
+            targets.clear();
+            t.bonuses.forEach((b, v) -> targets.put(b, v.intValue()));
+        }
+        Data.save.selected = items[0];
+        Data.store();
+        tab(false);
     }
 
     private void resetButton(DrawContext c) {
