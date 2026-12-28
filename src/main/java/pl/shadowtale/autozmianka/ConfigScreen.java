@@ -55,6 +55,32 @@ public class ConfigScreen extends Screen {
         return new ItemStack(Items.DIAMOND_SWORD);
     }
 
+    // własna ikona, zapisana piksel po pikselu (16x16, ARGB)
+    private static final int[][] LOGO = {
+            {0, 0, 0, 0, 0, 0, 0, 0xFF8750E5, 0xFF8750E5, 0, 0, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0, 0, 0xFF8750E5, 0xFFB184FF, 0xFF9659FF, 0xFF6A3FB5, 0, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0, 0, 0xFF8750E5, 0xFFB184FF, 0xFF8750E5, 0xFF6A3FB5, 0, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0, 0xFF8750E5, 0xFFB184FF, 0xFFB184FF, 0xFF9B66FF, 0xFF9659FF, 0xFF473482, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0, 0xFF6A3FB5, 0xFF8750E5, 0xFF8750E5, 0xFF6A3FB5, 0xFF6A3FB5, 0xFF473482, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0, 0, 0xFF6A3FB5, 0xFF8750E5, 0xFF6A3FB5, 0xFF473482, 0, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0xFF996259, 0xFF996259, 0xFF6A3FB5, 0xFF9659FF, 0xFF6A3FB5, 0xFF473482, 0xFF996259, 0xFF996259, 0, 0, 0, 0},
+            {0, 0, 0, 0xFF996259, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFA57365, 0xFF473482, 0xFF473482, 0xFFA57365, 0xFFBC8D6D, 0xFFBC8D6D, 0xFF60403E, 0, 0, 0},
+            {0, 0, 0, 0xFF996259, 0xFF996259, 0xFFAD6E55, 0xFFA57365, 0xFFA57365, 0xFFA57365, 0xFFA57365, 0xFFAD6E55, 0xFF996259, 0xFF60403E, 0, 0, 0},
+            {0, 0, 0, 0xFF996259, 0xFFD8A772, 0xFFA57365, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFA57365, 0xFFD8A772, 0xFF60403E, 0, 0, 0},
+            {0, 0, 0, 0xFF996259, 0xFFD8A772, 0xFFA57365, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFA57365, 0xFFD8A772, 0xFF60403E, 0, 0, 0},
+            {0, 0, 0xFF996259, 0xFFD8A772, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFD8A772, 0xFFD8A772, 0xFFD8A772, 0xFFD8A772, 0xFFBC8D6D, 0xFFBC8D6D, 0xFFD8A772, 0xFF60403E, 0, 0},
+            {0, 0xFF996259, 0xFFBC8D6D, 0xFFD8A772, 0xFFD8A772, 0xFFD8A772, 0xFF996259, 0xFF996259, 0xFF996259, 0xFF996259, 0xFFD8A772, 0xFFD8A772, 0xFFD8A772, 0xFFBC8D6D, 0xFF60403E, 0},
+            {0, 0xFF60403E, 0xFF996259, 0xFFAF7F5D, 0xFFAF7F5D, 0xFFAF7F5D, 0xFF996259, 0xFF996259, 0xFF996259, 0xFF996259, 0xFFAF7F5D, 0xFFAF7F5D, 0xFFAF7F5D, 0xFF996259, 0xFF60403E, 0},
+            {0, 0xFF60403E, 0xFF996259, 0xFFAD6E66, 0xFFAF7F5D, 0xFFAF7F5D, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0xFFAF7F5D, 0xFFAF7F5D, 0xFFAD6E55, 0xFF996259, 0xFF60403E, 0},
+            {0, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0, 0, 0, 0, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0xFF60403E, 0},
+    };
+
+    private static void drawLogo(DrawContext c, int x, int y) {
+        for (int row = 0; row < LOGO.length; row++)
+            for (int col = 0; col < LOGO[row].length; col++)
+                if (LOGO[row][col] != 0) c.fill(x + col, y + row, x + col + 1, y + row + 1, LOGO[row][col]);
+    }
+
     private void bigItem(DrawContext c, ItemStack stack, int x, int y, float scale) {
         c.getMatrices().push();
         c.getMatrices().translate(x, y, 0);
@@ -94,7 +120,7 @@ public class ConfigScreen extends Screen {
         c.fill(0, 34, W, 35, GREEN);
 
         box(c, 6, 6, 22, 22, PANEL, GREEN);
-        c.drawItem(new ItemStack(Items.BLUE_DYE), 9, 9);
+        drawLogo(c, 9, 9);
         text(c, "AutoZmianka", 34, 8, WHITE);
         text(c, AutoRoller.running() ? "czaruje..." : "ShadowTale", 34, 19, GRAY);
 
