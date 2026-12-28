@@ -1,3 +1,4 @@
+
 package pl.shadowtale.autozmianka;
 
 import net.minecraft.client.MinecraftClient;
@@ -8,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -22,6 +24,7 @@ public class AutoRoller {
     private static boolean running, waiting;
     private static int ticks, settle, invalid, currencyBefore;
     private static String loreBefore, buttonBefore, lastSeen;
+    private static int pause;
     private static int stable, reportWindow = -1;
     private static Data.Report report;
     private static Data.Item type;
@@ -61,6 +64,9 @@ public class AutoRoller {
         report.targets = describe(wanted);
         report.result = "w trakcie";
         running = true;
+        pause = 0;
+        c.player.playSound(SoundEvents.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1f);
+        msg(c, "§aStart§f: " + type.label + ", cel §e" + describe(wanted) + "§f, tempo §b" + Data.save.speed.label);
         waiting = false;
         settle = 5;
         invalid = 0;
@@ -71,7 +77,17 @@ public class AutoRoller {
         running = false;
         report.result = reason + " (losowań: " + (report.rolls.size() - 1) + ")";
         Data.store();
-        msg(c, report.result);
+        if (c.player == null) return;
+        if (reason.equals("Cel osiągnięty")) {
+            c.player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+            c.inGameHud.setTitleTicks(10, 60, 20);
+            c.inGameHud.setSubtitle(Text.literal("§e" + report.rolls.get(report.rolls.size() - 1)));
+            c.inGameHud.setTitle(Text.literal("§a§lTRAFIONE!"));
+            msg(c, "§a§l" + report.result);
+        } else {
+            c.player.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1f, 1f);
+            msg(c, "§c" + report.result);
+        }
     }
 
     public static void tick(MinecraftClient c) {
@@ -93,15 +109,19 @@ public class AutoRoller {
             else { lastSeen = seen; stable = 0; }
             boolean changed = !seen.equals(loreBefore);
             // czytamy dopiero, gdy opis się zmienił i przestał się zmieniać
-            boolean ready = stable >= 1 && ((changed && (paid || ticks > 4)) || (paid && ticks > 10));
+            boolean ready = stable >= Data.save.speed.stable
+                    && ((changed && (paid || ticks > Data.save.speed.changedWait)) || (paid && ticks > Data.save.speed.paidWait));
             if (ready && !item.isEmpty()) {
                 Map<Data.Bonus, Double> result = read(h);
                 if (!result.isEmpty()) {
                     report.rolls.add(report.rolls.size() + ". " + describe(result));
+                    Data.record(type, result);
                     Data.store();
+                    msg(c, "§7#" + (report.rolls.size() - 1) + " §f" + describe(result));
                     if (reached(result)) { stop(c, "Cel osiągnięty"); return; }
                     waiting = false;
-                    tick(c); // następne losowanie od razu, bez czekania na kolejny tick
+                    pause = Data.save.speed.pause;
+                    tick(c); // przy tempie bez pauzy klika od razu
                     return;
                 }
             }
@@ -113,6 +133,7 @@ public class AutoRoller {
             return;
         }
 
+        if (pause > 0) { pause--; return; }
         if (item.isEmpty() || !matches(item, type)) { stop(c, "Brak przedmiotu w oknie"); return; }
         if (!h.getCursorStack().isEmpty()) return; // czeka, aż kursor będzie pusty
         currencyBefore = currency(c);
