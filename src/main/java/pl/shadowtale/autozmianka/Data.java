@@ -59,39 +59,6 @@ public class Data {
         }
     }
 
-    public static class Day {
-        public int rolls, swordCount, armorCount;
-        public double swordSum, armorSum;
-    }
-
-    // statystyki dzienne (klucz: rrrr-mm-dd)
-    public static void record(Item item, Map<Bonus, Double> result) {
-        Day d = save.days.computeIfAbsent(java.time.LocalDate.now().toString(), k -> new Day());
-        d.rolls++;
-        for (double v : result.values()) {
-            if (item == Item.SWORD) { d.swordSum += v; d.swordCount++; }
-            else { d.armorSum += v; d.armorCount++; }
-        }
-    }
-
-    // gotowe zestawy
-    public static void warrior() {
-        Map<Bonus, Integer> sword = targets(Item.SWORD);
-        sword.clear();
-        sword.put(Bonus.DAMAGE, 40);
-        save.selected = Item.SWORD;
-    }
-
-    public static void coward() {
-        for (Item item : new Item[]{Item.HELMET, Item.CHEST, Item.LEGS, Item.BOOTS}) {
-            Map<Bonus, Integer> armor = targets(item);
-            armor.clear();
-            armor.put(Bonus.SWORDS, 3);
-            armor.put(Bonus.MOBS, 5);
-        }
-        save.selected = Item.HELMET;
-    }
-
     public static class Report {
         public String itemId, date, item, targets, result = "w trakcie";
         public List<String> rolls = new ArrayList<>();
@@ -100,7 +67,6 @@ public class Data {
     public static class Save {
         public Item selected = Item.SWORD;
         public Speed speed = Speed.FAST;
-        public TreeMap<String, Day> days = new TreeMap<>();
         public Map<Item, Map<Bonus, Integer>> targets = new HashMap<>();
         public List<Report> reports = new ArrayList<>();
     }
